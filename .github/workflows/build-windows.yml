@@ -1,0 +1,62 @@
+name: Build vv2 Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PyTorch (CPU)
+        run: pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install project and build tools
+        run: pip install -e ".[build]"
+
+      - name: Build app
+        run: |
+          python packaging\make_icon.py
+          python -m PyInstaller --noconfirm --clean packaging\vv2.spec
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" packaging\installer.iss
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vv2-Setup
+          path: dist/vv2-Setup.exe
+          if-no-files-found: error
+
+      # Publishes the installer as the "latest" release. The download page
+      # points at releases/latest/download/vv2-Setup.exe, so every successful
+      # build automatically becomes the public download.
+      - name: Publish latest release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $hash = (Get-FileHash dist/vv2-Setup.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  vv2-Setup.exe" | Set-Content -Encoding ascii dist/checksums.txt
+          gh release delete latest --yes --cleanup-tag 2>$null
+          gh release create latest dist/vv2-Setup.exe dist/checksums.txt `
+            --title "vv2 latest build" `
+            --notes "Automatic build from ${{ github.sha }}" `
+            --latest

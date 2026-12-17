@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download vv2</title>
+<style>
+:root {
+  --red: #D32F2F;
+  --red-dark: #B71C1C;
+  --red-light: #FDECEC;
+  --ink: #1F1F1F;
+  --muted: #777777;
+  --line: #EEEEEE;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #FFFFFF;
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  line-height: 1.55;
+}
+main { max-width: 720px; margin: 0 auto; padding: 48px 20px 64px; }
+.brand { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
+.logo {
+  width: 44px; height: 44px; background: var(--red); border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+}
+.logo span { display: block; width: 4px; background: #fff; border-radius: 2px; }
+.logo span:nth-child(1) { height: 14px; }
+.logo span:nth-child(2) { height: 22px; }
+.logo span:nth-child(3) { height: 14px; }
+.brand strong { font-size: 17px; }
+h1 {
+  font-size: clamp(28px, 5vw, 38px); line-height: 1.15; margin: 0 0 12px;
+  letter-spacing: -0.02em;
+}
+.lead { color: var(--muted); margin: 0 0 28px; font-size: 16px; }
+.download {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: var(--red); color: #fff; text-decoration: none; font-weight: 600;
+  padding: 14px 24px; border-radius: 10px; font-size: 16px;
+}
+.download:hover { background: var(--red-dark); }
+.meta { color: var(--muted); font-size: 13px; margin: 10px 0 32px; }
+.card { border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; margin-bottom: 18px; }
+.card h2 { font-size: 16px; margin: 0 0 10px; }
+ul { margin: 0; padding-left: 20px; }
+li { margin: 4px 0; }
+.steps { counter-reset: step; list-style: none; padding: 0; margin: 0; }
+.steps li { counter-increment: step; display: flex; gap: 12px; margin: 12px 0; }
+.steps li::before {
+  content: counter(step); flex: 0 0 26px; height: 26px; border-radius: 50%;
+  background: var(--red-light); color: var(--red-dark); font-weight: 700;
+  display: flex; align-items: center; justify-content: center; font-size: 13px;
+}
+.note {
+  background: var(--red-light); border: 1px solid #F5C6C6;
+  border-radius: 12px; padding: 14px 18px; font-size: 14px;
+}
+a { color: var(--red); }
+footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <div class="logo"><span></span><span></span><span></span></div>
+    <strong>vv2</strong>
+  </div>
+
+  <h1>Your voice, everywhere.</h1>
+  <p class="lead">
+    Clone a voice from a short sample and use it in live calls or read text aloud.
+    Runs on your own computer.
+  </p>
+
+  <a class="download" href="https://github.com/vantlab0/vv2/releases/latest/download/vv2-Setup.exe">⬇ Download for Windows</a>
+  <p class="meta">
+    Windows 10/11 · 64-bit · Version 0.1.0 ·
+    <a href="https://github.com/vantlab0/vv2/releases/latest/download/checksums.txt">SHA-256 checksum</a>
+  </p>
+
+  <div class="card">
+    <h2>What you need</h2>
+    <ul>
+      <li>Windows 10 or 11, 64-bit</li>
+      <li>8 GB RAM or more</li>
+      <li>An NVIDIA graphics card is optional but makes speech generation much faster</li>
+      <li>Headphones and a microphone for calls</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>How to install</h2>
+    <ol class="steps">
+      <li>Download <strong>vv2-Setup.exe</strong> and open it.</li>
+      <li>Follow the setup. It installs everything the app needs, including the voice models.</li>
+      <li>Open vv2 from the Start menu or the desktop shortcut.</li>
+    </ol>
+  </div>
+
+  <div class="note">
+    <strong>For call audio:</strong> setup offers to install the free VB-Cable virtual
+    microphone. Accept the Windows administrator prompt and restart your computer.
+    Then choose “CABLE Output” as the microphone in WhatsApp or your call app.
+  </div>
+
+  <footer>
+    Only use voices you own or have permission to use. ·
+    <a href="https://mingbai.vantlabltd.com/">mingbai.vantlabltd.com</a>
+  </footer>
+</main>
+</body>
+</html>

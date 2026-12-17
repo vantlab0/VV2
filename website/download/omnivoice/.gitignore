@@ -1,0 +1,4 @@
+# Built installers are uploaded here, never committed.
+*.exe
+*.zip
+checksums.txt
