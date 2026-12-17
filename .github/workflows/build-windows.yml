@@ -2,6 +2,11 @@ name: Build vv2 Windows installer
 
 on:
   workflow_dispatch:
+    inputs:
+      bundle_models:
+        description: "Bundle voice models into the installer (multi-GB; skips the GitHub release)"
+        type: boolean
+        default: false
   push:
     tags:
       - "v*"
@@ -25,6 +30,10 @@ jobs:
       - name: Install project and build tools
         run: pip install -e ".[build]"
 
+      - name: Prepare bundled voice models
+        if: ${{ inputs.bundle_models }}
+        run: python packaging\prepare_models.py
+
       - name: Build app
         run: |
           python packaging\make_icon.py
@@ -37,6 +46,8 @@ jobs:
         shell: pwsh
         run: |
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" packaging\installer.iss
+          Get-Item dist/vv2-Setup.exe |
+            Select-Object Name, @{n = "SizeMiB"; e = { [math]::Round($_.Length / 1MB, 1) }}
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -49,6 +60,7 @@ jobs:
       # points at releases/latest/download/vv2-Setup.exe, so every successful
       # build automatically becomes the public download.
       - name: Publish latest release
+        if: ${{ !inputs.bundle_models }}
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}

@@ -36,6 +36,9 @@ Name: "vbcable"; Description: "Open the VB-Cable download page (virtual micropho
 
 [Files]
 Source: "..\dist\vv2\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#if DirExists(AddBackslash(SourcePath) + "models\hf")
+Source: "models\hf\*"; DestDir: "{localappdata}\vv2\hf"; Flags: ignoreversion recursesubdirs createallsubdirs
+#endif
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

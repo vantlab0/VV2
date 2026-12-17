@@ -8,6 +8,10 @@ if not exist "dist\vv2\vv2.exe" (
     exit /b 1
 )
 
+if /I "%~1"=="models" (
+    python packaging\prepare_models.py || goto :error
+)
+
 set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" (

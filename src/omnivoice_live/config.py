@@ -17,6 +17,22 @@ def app_data_dir() -> Path:
     return path
 
 
+def hf_home() -> Path:
+    """Writable per-user Hugging Face cache (seeded by the installer)."""
+    base = os.environ.get("LOCALAPPDATA")
+    root = Path(base) if base else Path.home() / ".cache"
+    return root / APP_NAME / "hf"
+
+
+def configure_hf_home() -> None:
+    """Point model downloads at a writable folder outside Program Files.
+
+    Must run before ``huggingface_hub`` is imported. The Windows installer puts
+    the bundled voice models in this folder, so the app starts offline.
+    """
+    os.environ.setdefault("HF_HOME", str(hf_home()))
+
+
 @dataclass
 class AppConfig:
     # Device name hints; resolved against sounddevice devices at runtime.

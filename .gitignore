@@ -9,3 +9,6 @@ dist/
 *.wav
 *.pt
 !tests/fixtures/*.wav
+packaging/models/
+packaging/icon.ico
+packaging/icon.png

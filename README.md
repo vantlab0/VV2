@@ -122,6 +122,37 @@ close to or above 1, so a sentence may take a few seconds to synthesize.
 - Use headphones and keep the half-duplex gate enabled.
 - If latency is still too high, run on a GPU machine.
 
+## Bundle the voice models (offline installer)
+
+By default the installer is small and the voice models are downloaded during
+setup / first launch. To build a fully offline installer with the weights
+inside:
+
+```powershell
+.\build_exe.bat
+.\build_setup.bat models
+```
+
+or run the workflow with **bundle_models** checked (*Actions → Build vv2
+Windows installer → Run workflow*).
+
+Sizes:
+
+- OmniVoice TTS weights: ~3.1 GiB
+- Live speech recognition (`faster-whisper-small.en`): ~0.46 GiB
+- Reference-audio Whisper (`whisper-large-v3-turbo`, included by default):
+  ~1.6 GiB — pass `--skip-reference-asr` to `prepare_models.py` to drop it
+
+The models are copied to `%LOCALAPPDATA%\vv2\hf` during installation, and the
+app points `HF_HOME` there, so nothing is written into Program Files.
+
+**Hosting note:** GitHub Releases limit each asset to 2 GiB, so the workflow
+only publishes the release for the normal build. The offline installer is
+available as an Actions artifact; copy it to your own server (e.g. the VPS
+serving `mingbai.vantlabltd.com`) and point the download page at it.
+
+CUDA is never bundled: the build always installs the CPU PyTorch wheels.
+
 ## Development
 
 ```bash

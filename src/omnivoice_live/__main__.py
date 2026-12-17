@@ -4,13 +4,14 @@ import sys
 
 from PySide6.QtWidgets import QApplication, QDialog
 
-from .config import AppConfig, app_data_dir
+from .config import AppConfig, app_data_dir, configure_hf_home
 from .setup_ui import WelcomeDialog, ensure_model_ready
 from .ui import MainWindow
 from .voices import VoiceStore
 
 
 def main() -> int:
+    configure_hf_home()
     app = QApplication(sys.argv)
     app.setApplicationName("vv2")
 

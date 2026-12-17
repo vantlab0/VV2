@@ -20,6 +20,12 @@ from tkinter import messagebox
 
 ROOT = Path(__file__).resolve().parent
 
+# Keep model caches in the same per-user folder the app uses.
+_base = os.environ.get("LOCALAPPDATA")
+os.environ.setdefault(
+    "HF_HOME", str((Path(_base) if _base else Path.home() / ".cache") / "vv2" / "hf")
+)
+
 RED = "#D32F2F"
 RED_DARK = "#B71C1C"
 RED_LIGHT = "#FDECEC"
