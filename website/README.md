@@ -16,14 +16,14 @@ website/
 The page links to:
 
 ```
-https://github.com/vantlab0/vv2/releases/latest/download/vv2-Setup.exe
+https://github.com/vantlab0/VV2/releases/latest/download/vv2-Setup.exe
 ```
 
 The **Build vv2 Windows installer** workflow publishes every successful build
 as the `latest` GitHub release (with a `checksums.txt`). The page therefore
 always points at the newest build without being redeployed.
 
-If the repository is not `vantlab0/vv2`, update the two links in
+If the repository is not `vantlab0/VV2`, update the two links in
 `download/omnivoice/index.html`.
 
 ## Deploy the page
