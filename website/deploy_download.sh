@@ -16,4 +16,13 @@ echo "Uploading to $SERVER:$REMOTE_PATH ..."
 ssh "$SERVER" "mkdir -p '$REMOTE_PATH'"
 scp "$PAGE" "$SERVER:$REMOTE_PATH/index.html"
 
+# Optional: model-bundled installer, e.g.
+#   OFFLINE_SETUP=../dist/vv2-Setup.exe ./deploy_download.sh user@server
+if [[ -n "${OFFLINE_SETUP:-}" ]]; then
+    [[ -f "$OFFLINE_SETUP" ]] || { echo "Offline installer not found: $OFFLINE_SETUP"; exit 1; }
+    echo "Uploading offline installer (large) ..."
+    ssh "$SERVER" "mkdir -p '$REMOTE_PATH/offline'"
+    scp "$OFFLINE_SETUP" "$SERVER:$REMOTE_PATH/offline/vv2-Setup-offline.exe"
+fi
+
 echo "Done. Open: https://mingbai.vantlabltd.com/download/omnivoice/"

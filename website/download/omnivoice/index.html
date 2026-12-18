@@ -43,6 +43,11 @@ h1 {
   padding: 14px 24px; border-radius: 10px; font-size: 16px;
 }
 .download:hover { background: var(--red-dark); }
+.download.secondary {
+  background: #fff; color: var(--red); border: 1px solid var(--red);
+}
+.download.secondary:hover { background: var(--red-light); }
+.downloads { display: flex; flex-wrap: wrap; gap: 10px; }
 .meta { color: var(--muted); font-size: 13px; margin: 10px 0 32px; }
 .card { border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; margin-bottom: 18px; }
 .card h2 { font-size: 16px; margin: 0 0 10px; }
@@ -76,10 +81,16 @@ footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
     Runs on your own computer.
   </p>
 
-  <a class="download" href="https://github.com/vantlab0/VV2/releases/latest/download/vv2-Setup.exe">⬇ Download for Windows</a>
+  <div class="downloads">
+    <a class="download" href="https://github.com/vantlab0/VV2/releases/latest/download/vv2-Setup.exe">⬇ Download for Windows</a>
+    <a class="download secondary" id="offline-download" href="offline/vv2-Setup-offline.exe">⬇ Offline installer (voice models included)</a>
+  </div>
   <p class="meta">
     Windows 10/11 · 64-bit · Version 0.1.0 ·
     <a href="https://github.com/vantlab0/VV2/releases/latest/download/checksums.txt">SHA-256 checksum</a>
+  </p>
+  <p class="meta" id="offline-note" hidden>
+    Offline installer: 4–5 GB, no voice-model download during setup.
   </p>
 
   <div class="card">
@@ -112,5 +123,15 @@ footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
     <a href="https://mingbai.vantlabltd.com/">mingbai.vantlabltd.com</a>
   </footer>
 </main>
+<script>
+  const offline = document.getElementById('offline-download');
+  const offlineNote = document.getElementById('offline-note');
+  fetch(offline.getAttribute('href'), { method: 'HEAD' })
+    .then(response => {
+      if (!response.ok) throw new Error('missing');
+      offlineNote.hidden = false;
+    })
+    .catch(() => offline.remove());
+</script>
 </body>
 </html>

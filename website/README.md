@@ -42,6 +42,38 @@ From Linux/macOS:
 
 The server path defaults to `/var/www/mingbai/download/omnivoice`.
 
+## Offline installer (voice models bundled)
+
+The page has a second button for the model-bundled installer. It is hidden
+until the file exists at:
+
+```
+/download/omnivoice/offline/vv2-Setup-offline.exe
+```
+
+Build it with:
+
+```powershell
+.\build_exe.bat
+.\build_setup.bat models
+```
+
+or run the workflow with **bundle_models** checked and download the artifact.
+Then upload it with:
+
+```powershell
+.\deploy_download.ps1 -Server user@your-server -OfflineSetup ..\dist\vv2-Setup.exe
+```
+
+or:
+
+```bash
+OFFLINE_SETUP=../dist/vv2-Setup.exe ./deploy_download.sh user@your-server
+```
+
+Because it is served from the VPS (not GitHub Releases), the 2 GB release
+limit doesn't apply.
+
 ## Server configuration (nginx)
 
 The VPS serves the míngbai app with an SPA fallback, so the static download
