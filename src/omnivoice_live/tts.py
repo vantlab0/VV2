@@ -30,6 +30,8 @@ class OmniVoiceBackend:
         import torch
         from omnivoice import OmniVoice
 
+        from .model_store import local_model
+
         if torch.cuda.is_available():
             self.device = "cuda:0"
             dtype = torch.float16
@@ -37,8 +39,19 @@ class OmniVoiceBackend:
             mps = getattr(torch.backends, "mps", None)
             self.device = "mps" if mps is not None and mps.is_available() else "cpu"
             dtype = torch.float32
+
+        model_id = self.MODEL_ID
+        bundled = local_model("omnivoice")
+        if bundled is not None:
+            model_id = str(bundled)
+
+        kwargs = {}
+        reference_asr = local_model("whisper-large-v3-turbo")
+        if reference_asr is not None:
+            kwargs["asr_model_name"] = str(reference_asr)
+
         self.model = OmniVoice.from_pretrained(
-            self.MODEL_ID, device_map=self.device, dtype=dtype
+            model_id, device_map=self.device, dtype=dtype, **kwargs
         )
         return self.model
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import queue
 import threading
+from pathlib import Path
 from typing import Callable
 
 import numpy as np
@@ -28,7 +29,14 @@ class AsrWorker(threading.Thread):
     def run(self) -> None:
         from faster_whisper import WhisperModel
 
-        model = WhisperModel(self.model_size, device="cpu", compute_type="int8")
+        from .model_store import local_model
+
+        if Path(self.model_size).is_dir():
+            model_id = self.model_size
+        else:
+            local = local_model(f"faster-whisper-{self.model_size}")
+            model_id = str(local) if local is not None else self.model_size
+        model = WhisperModel(model_id, device="cpu", compute_type="int8")
         while True:
             item = self.in_queue.get()
             if item is None:

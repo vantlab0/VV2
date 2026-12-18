@@ -146,8 +146,9 @@ left out of bundled builds because a single Inno Setup `.exe` is limited to
 about 4.2 GB. It downloads on demand if you use auto-transcription; passing a
 reference transcript avoids that.
 
-The models are copied to `%LOCALAPPDATA%\vv2\hf` during installation, and the
-app points `HF_HOME` there, so nothing is written into Program Files.
+The models are copied to `%LOCALAPPDATA%\vv2\models` during installation and
+loaded by local path, so nothing is written into Program Files and no Hugging
+Face cache duplication bloats the installer.
 
 **Hosting note:** GitHub Releases limit each asset to 2 GiB, so the workflow
 only publishes the release for the normal build. The offline installer is

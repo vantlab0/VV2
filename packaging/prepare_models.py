@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Download the voice model weights that the Windows installer can bundle.
+"""Download the voice models that the Windows installer bundles.
 
-The models land in ``packaging/models/hf/hub`` using the Hugging Face cache
-layout. ``packaging/installer.iss`` copies that tree to ``%LOCALAPPDATA%/vv2/hf``
-during installation, and the app points ``HF_HOME`` there, so the app starts
-fully offline.
+They are stored as plain folders under ``packaging/models`` (no Hugging Face
+cache duplication). ``packaging/installer.iss`` copies them to
+``%LOCALAPPDATA%/vv2/models``, and the app loads them from there by local path.
 
 Usage:
     python packaging/prepare_models.py
@@ -14,16 +13,20 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import shutil
+import os
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MODELS_DIR = ROOT / "models" / "hf"
+sys.path.insert(0, str(ROOT.parent / "src"))
+os.environ["VV2_MODELS_DIR"] = str(ROOT / "models")
 
-# OmniVoice TTS + the live speech-recognition model (default small.en).
-BASE_MODELS = ("k2-fsa/OmniVoice", "Systran/faster-whisper-small.en")
-# Used to auto-transcribe reference audio when no transcript is supplied.
-REFERENCE_ASR = "openai/whisper-large-v3-turbo"
+from omnivoice_live.model_store import (  # noqa: E402
+    ESSENTIAL_MODELS,
+    MODEL_REPOS,
+    REFERENCE_ASR_MODEL,
+    download,
+)
 
 
 def main() -> int:
@@ -35,35 +38,19 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    from huggingface_hub import snapshot_download
-
-    repos = list(BASE_MODELS)
+    names = list(ESSENTIAL_MODELS)
     if not args.skip_reference_asr:
-        repos.append(REFERENCE_ASR)
+        names.append(REFERENCE_ASR_MODEL)
 
-    cache_dir = MODELS_DIR / "hub"
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    for repo in repos:
-        print(f"Downloading {repo} ...", flush=True)
-        snapshot_download(repo, cache_dir=str(cache_dir))
+    for name in names:
+        print(f"Downloading {MODEL_REPOS[name]} ...", flush=True)
+        download(name, on_status=lambda message: print(message, flush=True))
 
-    _materialize_symlinks(MODELS_DIR)
-    total = sum(path.stat().st_size for path in MODELS_DIR.rglob("*") if path.is_file())
-    print(f"Bundled models: {total / 1024**3:.2f} GiB in {MODELS_DIR}")
+    total = sum(
+        path.stat().st_size for path in (ROOT / "models").rglob("*") if path.is_file()
+    )
+    print(f"Bundled models: {total / 1024**3:.2f} GiB in {ROOT / 'models'}")
     return 0
-
-
-def _materialize_symlinks(root: Path) -> None:
-    """Windows runners may create symlinks in the cache; store real files."""
-    for path in sorted(root.rglob("*")):
-        if not path.is_symlink():
-            continue
-        target = path.resolve()
-        path.unlink()
-        if target.is_dir():
-            shutil.copytree(target, path)
-        else:
-            shutil.copy2(target, path)
 
 
 if __name__ == "__main__":

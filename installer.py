@@ -345,14 +345,7 @@ class Installer:
             )
             try:
                 self._run_cmd(
-                    [
-                        str(self.venv_python),
-                        "-c",
-                        "from huggingface_hub import snapshot_download; "
-                        "snapshot_download('k2-fsa/OmniVoice'); "
-                        "from faster_whisper import WhisperModel; "
-                        "WhisperModel('small.en'); print('Voice models ready')",
-                    ]
+                    [str(self.venv_python), "-m", "omnivoice_live.model_store"]
                 )
                 self._event("step", "model", "done")
             except Exception as exc:  # noqa: BLE001 - downloaded on first use instead

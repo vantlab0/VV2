@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from .theme import STYLESHEET, primary_button
-from .config import hf_home
+from .model_store import download_all, local_model, models_dir
 
 
 class WelcomeDialog(QDialog):
@@ -73,14 +73,11 @@ class _DownloadSignals(QObject):
 
 
 def is_model_cached() -> bool:
-    """True if the OmniVoice weights are already in the Hugging Face cache."""
-    try:
-        from huggingface_hub import snapshot_download
-
-        snapshot_download("k2-fsa/OmniVoice", local_files_only=True)
-        return True
-    except Exception:  # noqa: BLE001 - any error means "not ready"
-        return False
+    """True if the voice models are already available locally."""
+    return (
+        local_model("omnivoice") is not None
+        and local_model("faster-whisper-small.en") is not None
+    )
 
 
 class ModelDownloadDialog(QDialog):
@@ -148,12 +145,12 @@ class ModelDownloadDialog(QDialog):
 
     def _cache_size(self) -> int:
         total = 0
-        root = hf_home() / "hub"
+        root = models_dir()
         if not root.exists():
             return 0
         for path in root.rglob("*"):
             try:
-                if path.is_file() and "blobs" in path.parts:
+                if path.is_file():
                     total += path.stat().st_size
             except OSError:
                 pass
@@ -172,9 +169,7 @@ class ModelDownloadDialog(QDialog):
 
     def _download(self) -> None:
         try:
-            from huggingface_hub import snapshot_download
-
-            snapshot_download("k2-fsa/OmniVoice")
+            download_all()
         except Exception as exc:  # noqa: BLE001 - shown to the user
             self._signals.failed.emit(str(exc))
             return
