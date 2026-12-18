@@ -153,6 +153,32 @@ serving `mingbai.vantlabltd.com`) and point the download page at it.
 
 CUDA is never bundled: the build always installs the CPU PyTorch wheels.
 
+## Troubleshooting
+
+### The model download never finishes
+
+The voice weights are several gigabytes, so the first download can take
+10–30 minutes. The app shows how much has arrived ("X GiB on disk so far").
+
+If that number stops growing, the connection to `huggingface.co` is blocked or
+stalled:
+
+- vv2 automatically switches to `https://hf-mirror.com` when
+  `huggingface.co` is unreachable.
+- You can set a mirror manually in **Settings → Model downloads** (applies
+  after restart) or with the environment variable
+  `HF_ENDPOINT=https://hf-mirror.com`.
+- Partial downloads resume where they left off: close and reopen the app.
+- Downloads also time out instead of hanging forever; a failed attempt shows a
+  **Retry** button.
+- If you build the offline installer (`build_setup.bat models`), the weights
+  are already included and no download happens at all.
+
+### No audio device / VB-Cable missing
+
+Install VB-Cable from the banner in **Live Call** (accept the Windows admin
+prompt, then reboot). The app auto-selects `CABLE Input` once it exists.
+
 ## Development
 
 ```bash

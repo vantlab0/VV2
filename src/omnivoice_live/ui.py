@@ -520,6 +520,19 @@ class MainWindow(QMainWindow):
         vc_form.addRow("Context:", self.context_spin)
         vc_form.addRow(vc_hint)
         layout.addWidget(vc_box)
+
+        download_box = QGroupBox("Model downloads")
+        download_form = QFormLayout(download_box)
+        self.hf_endpoint_edit = QLineEdit()
+        self.hf_endpoint_edit.setPlaceholderText("https://hf-mirror.com (optional)")
+        mirror_hint = QLabel(
+            "Mirror used when huggingface.co is blocked. Takes effect after restart."
+        )
+        mirror_hint.setObjectName("hint")
+        mirror_hint.setWordWrap(True)
+        download_form.addRow("Download mirror:", self.hf_endpoint_edit)
+        download_form.addRow(mirror_hint)
+        layout.addWidget(download_box)
         layout.addStretch(1)
         return page
 
@@ -560,6 +573,7 @@ class MainWindow(QMainWindow):
         self.engine_combo.currentIndexChanged.connect(self._engine_changed)
         for widget in (self.seed_repo_edit, self.rvc_model_edit, self.rvc_index_edit):
             widget.editingFinished.connect(self._settings_changed)
+        self.hf_endpoint_edit.editingFinished.connect(self._settings_changed)
         for widget in (self.seed_voice_combo, self.rvc_f0_combo):
             widget.currentIndexChanged.connect(self._settings_changed)
         for widget in (
@@ -611,6 +625,7 @@ class MainWindow(QMainWindow):
             self.rvc_index_spin.setValue(self.config.rvc_index_rate)
             self.chunk_spin.setValue(self.config.vc_chunk_ms)
             self.context_spin.setValue(self.config.vc_context_ms)
+            self.hf_endpoint_edit.setText(self.config.hf_endpoint)
             self._refresh_seed_voices()
         finally:
             self._loading_settings = False
@@ -641,6 +656,7 @@ class MainWindow(QMainWindow):
         self.config.rvc_index_rate = self.rvc_index_spin.value()
         self.config.vc_chunk_ms = self.chunk_spin.value()
         self.config.vc_context_ms = self.context_spin.value()
+        self.config.hf_endpoint = self.hf_endpoint_edit.text().strip()
         self.config.save()
 
     def _settings_changed(self, *_args) -> None:
@@ -1128,6 +1144,7 @@ class MainWindow(QMainWindow):
             self.rvc_index_spin,
             self.chunk_spin,
             self.context_spin,
+            self.hf_endpoint_edit,
         ):
             widget.setEnabled(not live and not self._busy)
 

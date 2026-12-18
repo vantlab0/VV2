@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import os
 import threading
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
@@ -14,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from .theme import STYLESHEET, primary_button
+from .config import hf_home
 
 
 class WelcomeDialog(QDialog):
@@ -125,6 +127,8 @@ class ModelDownloadDialog(QDialog):
         self._signals = _DownloadSignals(self)
         self._signals.done.connect(self._on_done)
         self._signals.failed.connect(self._on_failed)
+        self._size_timer = QTimer(self)
+        self._size_timer.timeout.connect(self._update_size)
         self.retry_btn.clicked.connect(self._start)
         self.continue_btn.clicked.connect(self.accept)
         self._start()
@@ -133,11 +137,38 @@ class ModelDownloadDialog(QDialog):
         self.retry_btn.hide()
         self.continue_btn.setEnabled(False)
         self.progress.setRange(0, 0)
+        endpoint = os.environ.get("HF_ENDPOINT")
+        where = f" from {endpoint}" if endpoint else ""
         self.status.setText(
-            "Downloading the voice model… This happens once and can take several minutes."
+            f"Downloading the voice model{where}… This happens once and can take several minutes."
         )
         self._downloading = True
+        self._size_timer.start(2000)
         threading.Thread(target=self._download, name="model-download", daemon=True).start()
+
+    def _cache_size(self) -> int:
+        total = 0
+        root = hf_home() / "hub"
+        if not root.exists():
+            return 0
+        for path in root.rglob("*"):
+            try:
+                if path.is_file() and "blobs" in path.parts:
+                    total += path.stat().st_size
+            except OSError:
+                pass
+        return total
+
+    def _update_size(self) -> None:
+        if not self._downloading:
+            self._size_timer.stop()
+            return
+        size = self._cache_size()
+        if size:
+            self.status.setText(
+                f"Downloading the voice model… {size / 1024**3:.2f} GiB on disk so far. "
+                "This happens once and can take a while."
+            )
 
     def _download(self) -> None:
         try:
@@ -151,6 +182,7 @@ class ModelDownloadDialog(QDialog):
 
     def _on_done(self, _path: str) -> None:
         self._downloading = False
+        self._size_timer.stop()
         self.progress.setRange(0, 1)
         self.progress.setValue(1)
         self.status.setText("The voice model is ready.")
@@ -158,6 +190,7 @@ class ModelDownloadDialog(QDialog):
 
     def _on_failed(self, message: str) -> None:
         self._downloading = False
+        self._size_timer.stop()
         self.progress.setRange(0, 1)
         self.progress.setValue(0)
         self.status.setText(f"Download failed: {message}")

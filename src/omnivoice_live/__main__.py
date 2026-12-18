@@ -11,11 +11,11 @@ from .voices import VoiceStore
 
 
 def main() -> int:
-    configure_hf_home()
+    config = AppConfig.load()
+    configure_hf_home(config.hf_endpoint)
     app = QApplication(sys.argv)
     app.setApplicationName("vv2")
 
-    config = AppConfig.load()
     if not config.welcome_done or not config.consent_accepted:
         welcome = WelcomeDialog()
         if welcome.exec() != QDialog.Accepted:

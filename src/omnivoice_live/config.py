@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
@@ -24,13 +25,42 @@ def hf_home() -> Path:
     return root / APP_NAME / "hf"
 
 
-def configure_hf_home() -> None:
+def configure_hf_home(endpoint: str = "") -> None:
     """Point model downloads at a writable folder outside Program Files.
 
     Must run before ``huggingface_hub`` is imported. The Windows installer puts
     the bundled voice models in this folder, so the app starts offline.
     """
     os.environ.setdefault("HF_HOME", str(hf_home()))
+    os.environ.setdefault("HF_HUB_ETAG_TIMEOUT", "20")
+    os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
+    chosen = resolve_hf_endpoint(endpoint)
+    if chosen:
+        os.environ.setdefault("HF_ENDPOINT", chosen)
+
+
+def _host_reachable(host: str, port: int = 443, timeout: float = 2.5) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def resolve_hf_endpoint(configured: str = "") -> str | None:
+    """Choose a Hugging Face endpoint.
+
+    Uses the configured mirror if set, otherwise falls back to hf-mirror.com
+    when huggingface.co is unreachable (common on restrictive networks).
+    """
+    existing = os.environ.get("HF_ENDPOINT")
+    if existing:
+        return existing
+    if configured:
+        return configured
+    if not _host_reachable("huggingface.co"):
+        return "https://hf-mirror.com"
+    return None
 
 
 @dataclass
@@ -46,6 +76,7 @@ class AppConfig:
     tts_num_step: int = 16
     tts_speed: float = 1.0
     normalize_text: bool = False
+    hf_endpoint: str = ""
 
     # Voice conversion (Seed-VC / RVC)
     engine: str = "omnivoice"  # omnivoice | seedvc | rvc

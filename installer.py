@@ -25,6 +25,23 @@ _base = os.environ.get("LOCALAPPDATA")
 os.environ.setdefault(
     "HF_HOME", str((Path(_base) if _base else Path.home() / ".cache") / "vv2" / "hf")
 )
+os.environ.setdefault("HF_HUB_ETAG_TIMEOUT", "20")
+os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
+
+# huggingface.co is blocked on some networks; fall back to the public mirror.
+import socket
+
+
+def _reachable(host: str, port: int = 443, timeout: float = 2.5) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+if not os.environ.get("HF_ENDPOINT") and not _reachable("huggingface.co"):
+    os.environ["HF_ENDPOINT"] = "https://hf-mirror.com"
 
 RED = "#D32F2F"
 RED_DARK = "#B71C1C"
@@ -321,6 +338,11 @@ class Installer:
             self._pip("project", ["install", "-e", str(ROOT)])
 
             self._event("step", "model", "running")
+            self._event(
+                "log",
+                "\nModel download endpoint: "
+                f"{os.environ.get('HF_ENDPOINT', 'https://huggingface.co')}\n",
+            )
             try:
                 self._run_cmd(
                     [
@@ -402,6 +424,7 @@ class Installer:
             text=True,
             errors="replace",
             bufsize=1,
+            env={**os.environ, "PYTHONUNBUFFERED": "1"},
         )
         assert process.stdout is not None
         for line in process.stdout:
