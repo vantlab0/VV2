@@ -1,246 +1,178 @@
-# vv2
+<p align="center">
+  <img src="docs/logo.svg" width="96" alt="vv2 logo">
+</p>
 
-A desktop voice-cloning studio and live-call microphone built with PySide6 and
-[OmniVoice](https://github.com/k2-fsa/OmniVoice).
+<h1 align="center">vv2</h1>
 
-- **Voice Studio** – upload any audio file or record a sample, then speak any
-  text in the cloned voice.
-- **Live Call** – your microphone becomes a virtual microphone: you speak, the
-  other side hears the cloned voice (mic → VAD → Whisper → OmniVoice → virtual
-  cable → WhatsApp/Discord/Zoom).
-- **Setup installer** – installs PyTorch, OmniVoice, Whisper, audio libraries
-  and the UI toolkit with live status output.
+<p align="center">
+  Voice cloning studio and live-call microphone for Windows.
+</p>
 
-> **This is a text-to-speech pipeline, not a voice changer.** Your words are
-> preserved; your intonation is not. Expect 1–3 s latency on CPU.
->
-> Only clone voices you own or have written permission to use. Impersonation
-> without consent may be illegal.
+<p align="center">
+  <a href="https://github.com/vantlab0/VV2/actions/workflows/build-windows.yml"><img src="https://github.com/vantlab0/VV2/actions/workflows/build-windows.yml/badge.svg" alt="Build"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6" alt="Platform">
+  <img src="https://img.shields.io/badge/python-3.10%2B-3776AB" alt="Python">
+  <img src="https://img.shields.io/badge/license-Apache--2.0-D32F2F" alt="License">
+</p>
 
-## Requirements
+---
 
-- Windows 11 (first target), Python 3.10/3.11
-- [VB-Audio Virtual Cable](https://vb-audio.com/Cable/) for the virtual mic
-- Headphones (open-mic mode without echo cancellation feeds call audio back)
-- 8 GB+ RAM; a GPU speeds up cloning a lot
+## Overview
 
-## Install
+vv2 records or imports a short voice sample, clones it, and speaks your text in
+that voice. On calls it works as a virtual microphone: you speak, vv2
+transcribes you and the other side hears the cloned voice through the virtual
+audio cable.
 
-Double-click **`install.bat`** (or run `python installer.py`).
+It runs entirely on your computer. The only network traffic is the one-time
+model download and optional updates.
 
-The setup window does everything for you:
+- **Voice Studio** – import any audio file or record a sample, manage a voice
+  library, synthesize speech, preview and export WAV.
+- **Live Call** – route the generated voice into WhatsApp, Discord, Zoom or any
+  app that accepts a microphone.
+- **Voice engines** – OmniVoice text-to-speech by default, plus optional
+  Seed-VC and RVC voice-conversion backends.
+- **Self-contained** – the installer sets up Python, PyTorch, the models and
+  the VB-Cable virtual microphone (with one Windows admin prompt).
 
-1. checks your Python version,
-2. creates `.venv`,
-3. detects your graphics card and installs the matching PyTorch build
-   (CUDA for NVIDIA, CPU otherwise),
-4. installs vv2 and all its libraries,
-5. pre-downloads the OmniVoice and Whisper voice models,
-6. verifies the imports and detects VB-Cable,
-7. opens the app automatically when it finishes (optional checkbox).
+## Download
 
-Everything is logged live in the installer window (behind *Show installation
-details*). The model weights are also downloaded automatically on first use if
-you skip that step.
+**[Download vv2 for Windows](https://mingbai.vantlabltd.com/download/omnivoice/)**
 
-Then start the app any time with **`run.bat`** (or `.venv\Scripts\python -m omnivoice_live`).
+or take the latest installer from
+[GitHub Releases](https://github.com/vantlab0/VV2/releases/latest).
 
-## First run
+Requirements: Windows 10/11 64-bit, 8 GB RAM or more, a microphone and
+headphones. An NVIDIA GPU is optional but makes synthesis much faster.
 
-- A short welcome screen explains the three steps and asks you to confirm that
-  you only clone voices you own or have permission to use.
-- If the voice model is not cached yet, the app downloads it with a progress
-  dialog (one time only).
-- Audio devices are configured automatically: the VB-Cable output is selected
-  for calls when present, and your default speakers are used for monitoring.
-- If VB-Cable is missing, a banner in **Live Call** links to the free download.
+## Quick start
 
-## Route the virtual microphone
+1. Run the installer. It installs everything and offers to install VB-Cable.
+2. Accept the Windows admin prompt for VB-Cable, then reboot.
+3. Open **vv2** and add a voice: *Record voice* or *Upload audio* (5–15 s of
+   clean speech works best).
+4. Type something and press **Speak**.
+5. For calls, open **Live Call**, choose `CABLE Input` as the output and
+   `CABLE Output` as the microphone in your call app, then press **Go Live**.
 
-1. The setup can install VB-Cable for you (accept the Windows admin prompt,
-   then reboot). You can also do it later from the *Install VB-Cable* banner in
-   **Live Call**.
-2. In the app's **Live Call** tab choose `CABLE Input (VB-Audio Virtual Cable)`
-   as **To call (virtual mic)**.
-3. Choose your headphones as **Monitor** so you hear what the caller hears.
-4. In Windows sound settings set **CABLE Output** as the default recording
-   device, or pick it directly in WhatsApp's microphone settings.
+## How it works
 
-## Using the app
+```
+                    ┌──────────── Voice Studio ────────────┐
+  audio file ──────►│ voice library ──► OmniVoice ──► WAV  │
+  microphone ──────►│  (cloned prompt)                     │
+                    └──────────────────────────────────────┘
 
-**Voice Studio**
-
-- *Upload audio…* – any WAV/FLAC/MP3/OGG/M4A clip, ideally 5–15 s of clean
-  speech. You can optionally give the reference transcript; leave it empty and
-  OmniVoice auto-transcribes it with Whisper.
-- *Record voice* – records from your mic with a live level meter, then saves
-  the sample to your voice library.
-- Type text in the input bar and press the red **Speak** button (bottom-right of
-  the bar). Generated speech plays immediately; **Save WAV…** exports it.
-- **Speed** and **Diffusion steps** control the clone. More steps = better
-  quality but slower.
-
-**Live Call**
-
-- Pick a voice engine first:
-  - **Speech clone (OmniVoice TTS)** – your speech is transcribed and re-spoken.
-  - **Voice changer: Seed-VC** – zero-shot conversion; needs the
-    [Seed-VC](https://github.com/Plachtaa/seed-vc) repo and its requirements
-    installed, plus a reference voice sample.
-  - **Voice changer: RVC** – needs a trained `.pth` model (and optional
-    `.index`); install with `pip install rvc-python`.
-- Pick mic, virtual cable and monitor devices, then **Go Live**.
-- Recognized speech appears in the transcript (TTS mode).
-- Switch voices from the studio list even during a call.
-- The half-duplex gate (Settings) stops the TTS engine from transcribing its
-  own synthesized voice.
-
-> Voice conversion is GPU territory. Seed-VC's real-time mode targets roughly
-> 430 ms end-to-end on an RTX 3060-class GPU; RVC is similar. On CPU the chunks
-> will not keep up with real time, the app will start skipping audio, and the
-> experience will be choppy. OmniVoice TTS is the only engine that is even
-> borderline on CPU.
-
-**Settings**
-
-- Whisper model (`base.en` fastest, `medium.en` most accurate)
-- Language (English or auto-detect)
-- VAD sensitivity, end-of-sentence silence, max utterance length
-- Mute-while-speaking, number/date normalization
-
-Settings are stored in `%APPDATA%\vv2\config.json`; voices in
-`%APPDATA%\vv2\voices\`.
-
-## CPU performance and tuning
-
-OmniVoice is a 0.6B diffusion-style model. On CPU the real-time factor can be
-close to or above 1, so a sentence may take a few seconds to synthesize.
-
-- Lower **Diffusion steps** to 8–16.
-- Use `base.en` for ASR.
-- Speak short sentences and pause between them.
-- Use headphones and keep the half-duplex gate enabled.
-- If latency is still too high, run on a GPU machine.
-
-## Bundle the voice models (offline installer)
-
-By default the installer is small and the voice models are downloaded during
-setup / first launch. To build a fully offline installer with the weights
-inside:
-
-```powershell
-.\build_exe.bat
-.\build_setup.bat models
+                    ┌──────────── Live Call ───────────────┐
+  microphone ──────►│ VAD ──► Whisper ──► OmniVoice ──┐    │
+                    │                               ▼    │
+                    │        virtual cable ◄── playback    │
+                    └──────────────────────────────────────┘
+                                   │
+                                   ▼
+                         WhatsApp / Discord / Zoom
 ```
 
-or run the workflow with **bundle_models** checked (*Actions → Build vv2
-Windows installer → Run workflow*).
+| Engine | Direction | Notes |
+| --- | --- | --- |
+| **OmniVoice TTS** | text → speech | Default. 600+ languages, zero-shot cloning. |
+| **Seed-VC** | speech → speech | Optional. Zero-shot conversion, preserves intonation. Needs a CUDA GPU for real time. |
+| **RVC** | speech → speech | Optional. Requires a trained `.pth` model. Needs a CUDA GPU for real time. |
 
-Sizes:
+Voice conversion is not a voice changer shortcut: it needs the optional
+backend installed and, realistically, a GPU. The TTS engine works on CPU,
+slower.
 
-- OmniVoice TTS weights: ~3.1 GiB
-- Live speech recognition (`faster-whisper-small.en`): ~0.46 GiB
+## Configuration
 
-The optional reference-audio Whisper (`whisper-large-v3-turbo`, ~1.6 GiB) is
-left out of bundled builds because a single Inno Setup `.exe` is limited to
-about 4.2 GB. It downloads on demand if you use auto-transcription; passing a
-reference transcript avoids that.
+| What | Where |
+| --- | --- |
+| Settings | `%APPDATA%\vv2\config.json` |
+| Voice library | `%APPDATA%\vv2\voices\` |
+| Voice models | `%LOCALAPPDATA%\vv2\models\` |
 
-The models are copied to `%LOCALAPPDATA%\vv2\models` during installation and
-loaded by local path, so nothing is written into Program Files and no Hugging
-Face cache duplication bloats the installer.
-
-**Hosting note:** GitHub Releases limit each asset to 2 GiB, so the workflow
-only publishes the release for the normal build. The offline installer is
-available as an Actions artifact; copy it to your own server (e.g. the VPS
-serving `mingbai.vantlabltd.com`) and point the download page at it.
-
-CUDA is never bundled: the build always installs the CPU PyTorch wheels.
-
-## Troubleshooting
-
-### The model download never finishes
-
-The voice weights are several gigabytes, so the first download can take
-10–30 minutes. The app shows how much has arrived ("X GiB on disk so far").
-
-If that number stops growing, the connection to `huggingface.co` is blocked or
-stalled:
-
-- vv2 automatically switches to `https://hf-mirror.com` when
-  `huggingface.co` is unreachable.
-- You can set a mirror manually in **Settings → Model downloads** (applies
-  after restart) or with the environment variable
-  `HF_ENDPOINT=https://hf-mirror.com`.
-- Partial downloads resume where they left off: close and reopen the app.
-- Downloads also time out instead of hanging forever; a failed attempt shows a
-  **Retry** button.
-- If you build the offline installer (`build_setup.bat models`), the weights
-  are already included and no download happens at all.
-
-### No audio device / VB-Cable missing
-
-Install VB-Cable from the banner in **Live Call** (accept the Windows admin
-prompt, then reboot). The app auto-selects `CABLE Input` once it exists.
+Settings are also editable in the app: speed, diffusion steps, Whisper model,
+language, VAD sensitivity, silence timeout, monitor device, download mirror.
 
 ## Development
 
-```bash
-python -m venv .venv
-.venv/Scripts/activate        # or .venv/bin/activate
-pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-pip install -e .
-python -m omnivoice_live
+Requirements: Python 3.10+ on Windows (Linux/macOS work for development, but
+the virtual-mic flow targets Windows).
+
+```powershell
+git clone https://github.com/vantlab0/VV2.git
+cd VV2
+.\install.bat          # or: python installer.py
+.\run.bat              # or: .venv\Scripts\python -m omnivoice_live
 ```
 
-| Module | Responsibility |
+The Python package is `omnivoice_live`; the product name is vv2.
+
+### Project layout
+
+| Path | Responsibility |
 | --- | --- |
-| `audio_io.py` | device enumeration, mic capture, playback to virtual mic + monitor |
-| `vad.py` | WebRTC VAD utterance segmentation |
-| `asr.py` | faster-whisper transcription worker |
-| `tts.py` | shared OmniVoice service, studio generator, live synthesis worker |
-| `conversion.py` | Seed-VC / RVC converters and the chunked conversion pipeline |
-| `pipeline.py` | capture → ASR → TTS → playback wiring |
-| `recorder.py` | microphone recording for voice samples |
-| `voices.py` | voice library (reference WAV + encoded prompt) |
-| `theme.py` | white/red stylesheet |
-| `setup_ui.py` | first-run welcome and one-time model download |
-| `ui.py` | PySide6 main window and record dialog |
-| `config.py` | persisted settings |
-| `installer.py` | one-click tkinter setup with live status |
+| `src/omnivoice_live/ui.py` | PySide6 main window, record dialog |
+| `src/omnivoice_live/theme.py` | white/red stylesheet |
+| `src/omnivoice_live/pipeline.py` | live TTS pipeline (capture → ASR → TTS → playback) |
+| `src/omnivoice_live/conversion.py` | Seed-VC / RVC backends and chunked conversion |
+| `src/omnivoice_live/tts.py` | shared OmniVoice service, studio generator, TTS worker |
+| `src/omnivoice_live/audio_io.py` | devices, microphone capture, playback |
+| `src/omnivoice_live/vad.py` | WebRTC VAD utterance segmentation |
+| `src/omnivoice_live/asr.py` | faster-whisper worker |
+| `src/omnivoice_live/recorder.py` | voice-sample recording |
+| `src/omnivoice_live/voices.py` | voice library |
+| `src/omnivoice_live/model_store.py` | model folders and downloads |
+| `src/omnivoice_live/vbcable.py` | VB-Cable installation |
+| `src/omnivoice_live/setup_ui.py` | first-run welcome and model download |
+| `installer.py` | one-click setup with live status |
+| `packaging/` | PyInstaller spec, Inno Setup script, model prep |
+| `server/upload_server.py` | authenticated build upload endpoint |
 
-## Voice conversion setup
-
-The converters are optional and lazy-loaded, so the app runs fine without them.
-
-**RVC**
-
-```powershell
-.\.venv\Scripts\activate
-pip install rvc-python
-```
-
-Then in the app: *Live Call → Voice engine → RVC*, browse to your `.pth`
-model (and optional `.index`), pick a pitch method, and press *Go Live*.
-rvc-python downloads its hubert/rmvpe helper models on first run.
-
-**Seed-VC**
+### Building the Windows installer
 
 ```powershell
-git clone https://github.com/Plachtaa/seed-vc third_party/seed-vc
-.\.venv\Scripts\activate
-pip install -r third_party/seed-vc/requirements.txt
+.\build_exe.bat      # PyInstaller -> dist\vv2\vv2.exe
+.\build_setup.bat    # Inno Setup -> dist\vv2-Setup.exe
 ```
 
-Then in the app: *Live Call → Voice engine → Seed-VC*, point the
-**Seed-VC folder** at `third_party/seed-vc`, pick a reference voice (any voice
-sample from Voice Studio), and press *Go Live*.
+`build_setup.bat models` additionally bundles the voice weights (offline
+installer). The GitHub Actions workflow builds both variants:
 
-Both stacks are heavy and meant for a CUDA GPU. If the requirements conflict
-with the OmniVoice environment, use a separate machine/venv for conversion.
+- every successful build publishes `vv2-Setup.exe` as the `latest` release;
+- a **bundle_models** run produces the offline installer and uploads it to the
+  VPS instead (the single `.exe` limit is ~4.2 GB).
 
-## Roadmap
+## Troubleshooting
 
-- Push-to-talk hotkey
-- Streaming ASR partials
-- Signed Windows installer / auto-update
+**The model download never finishes.** The weights are several gigabytes.
+vv2 shows how much has arrived and automatically falls back to
+`https://hf-mirror.com` when `huggingface.co` is unreachable. You can set a
+mirror in *Settings → Model downloads* (restart required) or with
+`HF_ENDPOINT`. Partial downloads resume after restart.
+
+**No virtual microphone in a call.** Install VB-Cable from the banner in
+*Live Call*, accept the admin prompt, reboot, then select `CABLE Output` as the
+microphone in the call app.
+
+**Speech takes a long time on CPU.** Lower *Diffusion steps* to 8–16, use
+`base.en` for recognition, and keep sentences short. A GPU machine is the real
+fix.
+
+## Privacy and responsible use
+
+- Audio is processed locally; nothing is uploaded.
+- Model weights are downloaded once from Hugging Face (or a mirror).
+- Voice cloning must only be used with your own voice or with explicit
+  permission from the person whose voice it is. Impersonation without consent
+  can be illegal; vv2 asks for confirmation on first run.
+
+## License
+
+Apache-2.0. vv2 builds on [OmniVoice](https://github.com/k2-fsa/OmniVoice),
+[faster-whisper](https://github.com/SYSTRAN/faster-whisper),
+[Seed-VC](https://github.com/Plachtaa/seed-vc) and
+[RVC](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI);
+each keeps its own license. VB-Cable is donationware by
+[VB-Audio](https://vb-audio.com/Cable/).
