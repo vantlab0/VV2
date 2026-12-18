@@ -48,9 +48,25 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: |
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" packaging\installer.iss
+          # Free disk space before compressing a multi-GB payload.
+          pip cache purge
+          Remove-Item -Recurse -Force build -ErrorAction SilentlyContinue
+          Get-PSDrive C | Select-Object @{n = "FreeGiB"; e = { [math]::Round($_.Free / 1GB, 1) }}
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" packaging\installer.iss 2>&1 |
+            Tee-Object -FilePath dist\iscc.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-Item dist/vv2-Setup.exe |
             Select-Object Name, @{n = "SizeMiB"; e = { [math]::Round($_.Length / 1MB, 1) }}
+
+      - name: Send build log to the VPS
+        if: failure() && env.VV2_UPLOAD_TOKEN != ''
+        shell: pwsh
+        run: |
+          if (Test-Path dist/iscc.log) {
+            curl.exe --fail --show-error -X POST --data-binary "@dist/iscc.log" `
+              -H "Authorization: Bearer $env:VV2_UPLOAD_TOKEN" `
+              "$env:VV2_UPLOAD_URL/upload?target=build-log.txt"
+          }
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
