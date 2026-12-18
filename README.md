@@ -140,8 +140,11 @@ Sizes:
 
 - OmniVoice TTS weights: ~3.1 GiB
 - Live speech recognition (`faster-whisper-small.en`): ~0.46 GiB
-- Reference-audio Whisper (`whisper-large-v3-turbo`, included by default):
-  ~1.6 GiB — pass `--skip-reference-asr` to `prepare_models.py` to drop it
+
+The optional reference-audio Whisper (`whisper-large-v3-turbo`, ~1.6 GiB) is
+left out of bundled builds because a single Inno Setup `.exe` is limited to
+about 4.2 GB. It downloads on demand if you use auto-transcription; passing a
+reference transcript avoids that.
 
 The models are copied to `%LOCALAPPDATA%\vv2\hf` during installation, and the
 app points `HF_HOME` there, so nothing is written into Program Files.

@@ -35,7 +35,10 @@ jobs:
 
       - name: Prepare bundled voice models
         if: ${{ inputs.bundle_models }}
-        run: python packaging\prepare_models.py
+        # The reference-audio Whisper model is left out: with it the single
+        # Setup.exe exceeds Inno Setup's ~4.2 GB limit. It is downloaded on
+        # demand if you use auto-transcription.
+        run: python packaging\prepare_models.py --skip-reference-asr
 
       - name: Build app
         run: |

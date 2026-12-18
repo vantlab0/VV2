@@ -9,7 +9,7 @@ if not exist "dist\vv2\vv2.exe" (
 )
 
 if /I "%~1"=="models" (
-    python packaging\prepare_models.py || goto :error
+    python packaging\prepare_models.py --skip-reference-asr || goto :error
 )
 
 set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
