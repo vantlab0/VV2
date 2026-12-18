@@ -74,6 +74,27 @@ OFFLINE_SETUP=../dist/vv2-Setup.exe ./deploy_download.sh user@your-server
 Because it is served from the VPS (not GitHub Releases), the 2 GB release
 limit doesn't apply.
 
+## Automatic upload to the VPS
+
+The workflow can send the built installer straight to this server:
+
+- nginx route: `POST https://mingbai.vantlabltd.com/download/omnivoice/upload`
+- systemd service `vv2-upload` (runs `server/upload_server.py` on 127.0.0.1:8765)
+- files are stored in `/opt/mingbai/download/omnivoice/offline/`
+- bearer token lives in `/etc/vv2-upload.env` on the VPS
+
+Add these repository secrets in GitHub (*Settings → Secrets and variables →
+Actions*):
+
+| Secret | Value |
+| --- | --- |
+| `VV2_UPLOAD_URL` | `https://mingbai.vantlabltd.com/download/omnivoice` |
+| `VV2_UPLOAD_TOKEN` | the token from `/etc/vv2-upload.env` |
+
+Once set, every successful build is uploaded automatically; a
+`bundle_models` build lands as `vv2-Setup-offline.exe` and appears on the
+download page by itself.
+
 ## Server configuration (nginx)
 
 The VPS serves the míngbai app with an SPA fallback, so the static download

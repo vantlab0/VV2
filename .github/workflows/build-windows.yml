@@ -17,6 +17,9 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      VV2_UPLOAD_URL: ${{ secrets.VV2_UPLOAD_URL }}
+      VV2_UPLOAD_TOKEN: ${{ secrets.VV2_UPLOAD_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -55,6 +58,19 @@ jobs:
           name: vv2-Setup
           path: dist/vv2-Setup.exe
           if-no-files-found: error
+
+      # Sends the installer to the upload endpoint on the vv2 VPS, which
+      # stores it under /download/omnivoice/. Requires the VV2_UPLOAD_URL and
+      # VV2_UPLOAD_TOKEN repository secrets.
+      - name: Send installer to the VPS
+        if: ${{ env.VV2_UPLOAD_TOKEN != '' }}
+        shell: pwsh
+        run: |
+          $target = if ("${{ inputs.bundle_models }}" -eq "true") { "vv2-Setup-offline.exe" } else { "vv2-Setup.exe" }
+          curl.exe --fail --show-error --retry 3 --retry-delay 5 `
+            -X POST --data-binary "@dist/vv2-Setup.exe" `
+            -H "Authorization: Bearer $env:VV2_UPLOAD_TOKEN" `
+            "$env:VV2_UPLOAD_URL/upload?target=$target"
 
       # Publishes the installer as the "latest" release. The download page
       # points at releases/latest/download/vv2-Setup.exe, so every successful
