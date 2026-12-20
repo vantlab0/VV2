@@ -86,13 +86,34 @@ jobs:
         shell: pwsh
         run: |
           $target = if ("${{ inputs.bundle_models }}" -eq "true") { "vv2-Setup-offline.exe" } else { "vv2-Setup.exe" }
-          Write-Host "Uploading to $env:VV2_UPLOAD_URL (target: $target)"
-          curl.exe --fail-with-body --show-error --retry 5 --retry-all-errors --retry-delay 5 `
-            --speed-time 120 --speed-limit 1024 --max-time 3600 `
-            -X POST --data-binary "@dist/vv2-Setup.exe" `
-            -H "Authorization: Bearer $env:VV2_UPLOAD_TOKEN" `
-            -w "`nHTTP %{http_code} in %{time_total}s`n" `
-            "$env:VV2_UPLOAD_URL/upload?target=$target"
+          $source = "dist/vv2-Setup.exe"
+          $partSize = 32MB
+          $stream = [System.IO.File]::OpenRead($source)
+          $totalBytes = $stream.Length
+          $total = [int][math]::Ceiling($totalBytes / $partSize)
+          $buffer = New-Object byte[] $partSize
+          $index = 0
+          Write-Host "Uploading $([math]::Round($totalBytes / 1MB, 1)) MiB to $env:VV2_UPLOAD_URL in $total parts (target: $target)"
+          try {
+            while (($read = $stream.Read($buffer, 0, $buffer.Length)) -gt 0) {
+              $out = [System.IO.File]::Create("dist/part.bin")
+              $out.Write($buffer, 0, $read)
+              $out.Dispose()
+              $url = "$env:VV2_UPLOAD_URL/upload?target=$target&part=$index&total=$total&size=$totalBytes"
+              curl.exe --fail-with-body --show-error --retry 5 --retry-all-errors --retry-delay 5 `
+                --speed-time 120 --speed-limit 1024 --max-time 1800 `
+                -X POST --data-binary "@dist/part.bin" `
+                -H "Authorization: Bearer $env:VV2_UPLOAD_TOKEN" `
+                -w "`nHTTP %{http_code} in %{time_total}s`n" `
+                $url
+              if ($LASTEXITCODE -ne 0) { throw "Part $index failed with exit code $LASTEXITCODE" }
+              Write-Host "Part $($index + 1)/$total uploaded"
+              $index++
+            }
+          } finally {
+            $stream.Dispose()
+            Remove-Item dist/part.bin -ErrorAction SilentlyContinue
+          }
 
       # Publishes the installer as the "latest" release. The download page
       # points at releases/latest/download/vv2-Setup.exe, so every successful
