@@ -38,6 +38,11 @@ for package in ("sounddevice", "soundfile", "soxr"):
     datas += collect_data_files(package)
     binaries += collect_dynamic_libs(package)
 
+# transformers loads `kernels` dynamically and it reads python_depends.json
+# at import time; without it the app fails with "Cannot load dependency data".
+datas += collect_data_files("kernels")
+hiddenimports += ["kernels", "kernels._internals.python_deps"]
+
 hiddenimports += [
     "PySide6.QtCore",
     "PySide6.QtGui",
