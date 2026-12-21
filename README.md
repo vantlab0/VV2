@@ -56,6 +56,37 @@ headphones. An NVIDIA GPU is optional but makes synthesis much faster.
 5. For calls, open **Live Call**, choose `CABLE Input` as the output and
    `CABLE Output` as the microphone in your call app, then press **Go Live**.
 
+## Updates (OTA)
+
+vv2 updates itself. On startup – or when you press **Check for updates** – it
+reads `version.json` from the download server (GitHub Releases is the
+fallback), compares build numbers, downloads the new installer, verifies its
+SHA-256 against the manifest, runs it silently and reopens itself. Voice
+models live outside the app folder, so they survive updates.
+
+The build number is stamped at build time (GitHub run number in CI, git commit
+count locally); the workflow publishes `version.json` next to the installer.
+
+## Code signing (optional)
+
+Unsigned installers trigger Windows SmartScreen ("Windows protected your PC").
+Signing requires an Authenticode code-signing certificate (OV or EV) or a
+cloud signing service such as Azure Trusted Signing. A certificate is issued
+by a CA after identity verification – the project cannot generate one for you.
+
+Once you have a `.pfx`:
+
+- GitHub: add `WINDOWS_CERT_PFX_BASE64` (base64 of the .pfx) and
+  `WINDOWS_CERT_PASSWORD` as repository secrets. The workflow signs both
+  `vv2.exe` and `vv2-Setup.exe`.
+- Locally: set `VV2_PFX_PATH` and `VV2_PFX_PASSWORD`, then run
+  `build_exe.bat` / `build_setup.bat`.
+
+EV certificates get SmartScreen reputation immediately; OV certificates build
+it over time. Many modern certificates are HSM-bound and cannot be exported as
+a `.pfx` – in that case use Azure Trusted Signing or your CA's cloud signing
+tool.
+
 ## How it works
 
 ```

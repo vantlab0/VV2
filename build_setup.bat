@@ -22,6 +22,10 @@ if not exist "%ISCC%" (
 
 "%ISCC%" packaging\installer.iss || goto :error
 
+if defined VV2_PFX_PATH (
+    powershell -ExecutionPolicy Bypass -File packaging\sign.ps1 -Path "dist\vv2-Setup.exe" || goto :error
+)
+
 echo.
 echo Built: dist\vv2-Setup.exe
 pause

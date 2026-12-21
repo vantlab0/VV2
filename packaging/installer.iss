@@ -48,3 +48,16 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 Filename: "https://vb-audio.com/Cable/"; Flags: shellexec nowait postinstall skipifsilent; Tasks: vbcable
+; Used by in-app updates: the app runs the setup silently and the setup reopens it.
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait; Check: LaunchAfterUpdate
+
+[Code]
+function LaunchAfterUpdate(): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/LAUNCHAFTER') = 0 then
+      Result := True;
+end;

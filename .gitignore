@@ -9,6 +9,7 @@ dist/
 *.wav
 *.pt
 !tests/fixtures/*.wav
+src/omnivoice_live/_build.py
 packaging/models/
 packaging/icon.ico
 packaging/icon.png

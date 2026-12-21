@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sys
 import tempfile
 import threading
 import time
@@ -29,6 +30,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QProgressBar,
+    QProgressDialog,
     QPushButton,
     QSlider,
     QSpinBox,
@@ -46,8 +48,16 @@ from .pipeline import LivePipeline
 from .recorder import MicRecorder
 from .theme import STYLESHEET, primary_button
 from .tts import GenerateWorker, get_service
+from .updater import (
+    UpdateInfo,
+    check_for_update,
+    current_build,
+    download_update,
+    launch_update,
+)
 from .vbcable import VB_CABLE_PAGE, install_vbcable
 from .voices import VoiceProfile, VoiceStore
+from . import __version__
 
 ASR_MODELS = ["base.en", "small.en", "medium.en"]
 LANGUAGES = [("English", "en"), ("Auto-detect", None)]
@@ -176,6 +186,10 @@ class MainWindow(QMainWindow):
     vbcable_status = Signal(str)
     vbcable_done = Signal()
     vbcable_failed = Signal(str)
+    update_checked = Signal(object, bool)
+    update_failed = Signal(str)
+    update_progress = Signal(int, int)
+    update_ready = Signal(str)
 
     def __init__(self, config: AppConfig, voices: VoiceStore):
         super().__init__()
@@ -187,6 +201,8 @@ class MainWindow(QMainWindow):
         self.last_audio: np.ndarray | None = None
         self._busy = False
         self._loading_settings = False
+        self._update_busy = False
+        self._update_progress: QProgressDialog | None = None
 
         self.setWindowTitle("vv2")
         self.resize(940, 760)
@@ -217,6 +233,9 @@ class MainWindow(QMainWindow):
         title_col.addWidget(subtitle)
         header.addLayout(title_col)
         header.addStretch(1)
+        self.update_btn = QPushButton("Check for updates")
+        header.addWidget(self.update_btn)
+        header.addSpacing(8)
         self.status_pill = QLabel("Ready")
         self.status_pill.setObjectName("statusPill")
         header.addWidget(self.status_pill)
@@ -595,6 +614,13 @@ class MainWindow(QMainWindow):
         self.vbcable_status.connect(self.cable_label.setText)
         self.vbcable_done.connect(self._on_vbcable_done)
         self.vbcable_failed.connect(self._on_vbcable_failed)
+
+        self.update_btn.clicked.connect(lambda: self._check_updates(manual=True))
+        self.update_checked.connect(self._on_update_checked)
+        self.update_failed.connect(self._on_update_failed)
+        self.update_progress.connect(self._on_update_progress)
+        self.update_ready.connect(self._on_update_ready)
+        QTimer.singleShot(1500, lambda: self._check_updates(manual=False))
 
     # -- settings ----------------------------------------------------------
     def _load_settings(self) -> None:
@@ -1087,6 +1113,116 @@ class MainWindow(QMainWindow):
         color = "#B00020" if seconds > 2.0 else "#1B7F3B"
         self.latency_label.setStyleSheet(f"color: {color};")
 
+    # -- updates -----------------------------------------------------------
+    def _check_updates(self, manual: bool) -> None:
+        if self._update_busy:
+            return
+        self._update_busy = True
+        self.update_btn.setEnabled(False)
+
+        def work() -> None:
+            try:
+                info = check_for_update()
+            except Exception as exc:  # noqa: BLE001 - reported in the UI
+                self.update_failed.emit(str(exc) if manual else "")
+                return
+            self.update_checked.emit(info, manual)
+
+        threading.Thread(target=work, name="update-check", daemon=True).start()
+
+    def _on_update_checked(self, info, manual: bool) -> None:
+        self._update_busy = False
+        self._refresh_enabled()
+        if info is None:
+            if manual:
+                QMessageBox.information(
+                    self,
+                    "Up to date",
+                    f"vv2 {__version__} (build {current_build()}) is the latest version.",
+                )
+            return
+        details = f"vv2 {info.version} is available (build {info.build})."
+        if info.notes:
+            details += f"\n\n{info.notes}"
+        if QMessageBox.question(
+            self, "Update available", details + "\n\nDownload and install it now?"
+        ) == QMessageBox.Yes:
+            self._download_update(info)
+
+    def _download_update(self, info: UpdateInfo) -> None:
+        dialog = QProgressDialog("Downloading the update…", None, 0, 100, self)
+        dialog.setWindowTitle("Updating vv2")
+        dialog.setWindowModality(Qt.WindowModal)
+        dialog.setMinimumDuration(0)
+        dialog.setAutoClose(False)
+        dialog.setAutoReset(False)
+        dialog.setCancelButton(None)
+        dialog.setValue(0)
+        dialog.show()
+        self._update_progress = dialog
+
+        def work() -> None:
+            try:
+                path = download_update(
+                    info,
+                    on_progress=lambda done, total: self.update_progress.emit(
+                        done, total
+                    ),
+                )
+            except Exception as exc:  # noqa: BLE001 - reported in the UI
+                self.update_failed.emit(f"Update failed: {exc}")
+                return
+            self.update_ready.emit(str(path))
+
+        threading.Thread(target=work, name="update-download", daemon=True).start()
+
+    def _on_update_progress(self, done: int, total: int) -> None:
+        dialog = self._update_progress
+        if dialog is None:
+            return
+        if total > 0:
+            dialog.setMaximum(total)
+            dialog.setValue(done)
+        else:
+            dialog.setMaximum(0)
+
+    def _on_update_ready(self, path: str) -> None:
+        self._close_update_progress()
+        self._update_busy = False
+        self._refresh_enabled()
+        if not getattr(sys, "frozen", False):
+            QMessageBox.information(
+                self,
+                "Update downloaded",
+                f"Saved to:\n{path}\n\n"
+                "Development builds don't install updates automatically.",
+            )
+            return
+        if QMessageBox.question(
+            self,
+            "Update ready",
+            "vv2 will close and reopen to finish the update. Continue?",
+        ) != QMessageBox.Yes:
+            return
+        try:
+            launch_update(Path(path))
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.critical(self, "Update", str(exc))
+            return
+        QApplication.quit()
+
+    def _on_update_failed(self, message: str) -> None:
+        self._update_busy = False
+        self._close_update_progress()
+        self._refresh_enabled()
+        if message:
+            QMessageBox.warning(self, "Update", message)
+
+    def _close_update_progress(self) -> None:
+        if self._update_progress is not None:
+            self._update_progress.close()
+            self._update_progress = None
+
     # -- state helpers -----------------------------------------------------
     def _set_status(self, text: str) -> None:
         self.status_pill.setText(text)
@@ -1117,6 +1253,7 @@ class MainWindow(QMainWindow):
         self.save_btn.setEnabled(self.last_audio is not None and not self._busy)
         self.live_btn.setEnabled(not self._busy)
         self.live_btn.setText("Stop call" if live else "Go Live")
+        self.update_btn.setEnabled(not self._busy and not live and not self._update_busy)
 
         for widget in (
             self.input_combo,

@@ -25,7 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-ALLOWED_TARGETS = {"vv2-Setup.exe", "vv2-Setup-offline.exe", "build-log.txt"}
+ALLOWED_TARGETS = {"vv2-Setup.exe", "vv2-Setup-offline.exe", "version.json", "build-log.txt"}
 MAX_BYTES = 8 * 1024**3
 MAX_PARTS = 512
 

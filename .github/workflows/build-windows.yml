@@ -20,6 +20,8 @@ jobs:
     env:
       VV2_UPLOAD_URL: ${{ secrets.VV2_UPLOAD_URL }}
       VV2_UPLOAD_TOKEN: ${{ secrets.VV2_UPLOAD_TOKEN }}
+      WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+      WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -40,6 +42,9 @@ jobs:
         # demand if you use auto-transcription.
         run: python packaging\prepare_models.py --skip-reference-asr
 
+      - name: Stamp build number
+        run: python packaging\write_build_info.py --number ${{ github.run_number }}
+
       - name: Build app
         run: |
           python packaging\make_icon.py
@@ -47,6 +52,18 @@ jobs:
 
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
+
+      - name: Sign the app executable
+        if: ${{ env.WINDOWS_CERT_PFX_BASE64 != '' }}
+        shell: pwsh
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
+          $signtool = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1).FullName
+          & $signtool sign /f $pfx /p $env:WINDOWS_CERT_PASSWORD /fd SHA256 `
+            /tr http://timestamp.digicert.com /td SHA256 dist\vv2\vv2.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build installer
         shell: pwsh
@@ -63,6 +80,33 @@ jobs:
           # Free disk before upload-artifact zips the multi-GB setup.
           Remove-Item -Recurse -Force packaging\models -ErrorAction SilentlyContinue
           Remove-Item -Recurse -Force dist\vv2 -ErrorAction SilentlyContinue
+
+      - name: Sign the installer
+        if: ${{ env.WINDOWS_CERT_PFX_BASE64 != '' }}
+        shell: pwsh
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          $signtool = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1).FullName
+          & $signtool sign /f $pfx /p $env:WINDOWS_CERT_PASSWORD /fd SHA256 `
+            /tr http://timestamp.digicert.com /td SHA256 dist\vv2-Setup.exe
+          Remove-Item $pfx -ErrorAction SilentlyContinue
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Create version manifest
+        if: ${{ !inputs.bundle_models }}
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path src/omnivoice_live/__init__.py -Pattern '__version__ = "([^"]+)"').Matches[0].Groups[1].Value
+          $hash = (Get-FileHash dist/vv2-Setup.exe -Algorithm SHA256).Hash.ToLower()
+          @{
+            version = $version
+            build = [int]"${{ github.run_number }}"
+            sha256 = $hash
+            sha = "${{ github.sha }}"
+            notes = "Automatic build from ${{ github.sha }}"
+          } | ConvertTo-Json | Set-Content -Encoding ascii dist/version.json
+          Get-Content dist/version.json
 
       - name: Send build log to the VPS
         if: failure() && env.VV2_UPLOAD_TOKEN != ''
@@ -117,6 +161,12 @@ jobs:
             $stream.Dispose()
             Remove-Item dist/part.bin -ErrorAction SilentlyContinue
           }
+          if ("${{ inputs.bundle_models }}" -ne "true") {
+            curl.exe --fail-with-body --show-error --retry 5 --retry-all-errors --retry-delay 5 `
+              -X POST --data-binary "@dist/version.json" `
+              -H "Authorization: Bearer $env:VV2_UPLOAD_TOKEN" `
+              "$env:VV2_UPLOAD_URL/upload?target=version.json"
+          }
 
       # Publishes the installer as the "latest" release. The download page
       # points at releases/latest/download/vv2-Setup.exe, so every successful
@@ -130,7 +180,7 @@ jobs:
           $hash = (Get-FileHash dist/vv2-Setup.exe -Algorithm SHA256).Hash.ToLower()
           "$hash  vv2-Setup.exe" | Set-Content -Encoding ascii dist/checksums.txt
           gh release delete latest --yes --cleanup-tag 2>$null
-          gh release create latest dist/vv2-Setup.exe dist/checksums.txt `
+          gh release create latest dist/vv2-Setup.exe dist/version.json dist/checksums.txt `
             --title "vv2 latest build" `
             --notes "Automatic build from ${{ github.sha }}" `
             --latest
