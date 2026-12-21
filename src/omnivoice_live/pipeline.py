@@ -47,49 +47,58 @@ class LivePipeline:
     # -- lifecycle ---------------------------------------------------------
     def start(self) -> None:
         self.on_status("Starting audio…")
-        self.playback = Playback(
-            output_device=resolve_device("output", self.config.output_device),
-            monitor_device=resolve_device("output", self.config.monitor_device),
-        )
-        self.playback.start()
-
-        self._asr_in = queue.Queue()
-        self._tts_in = queue.Queue()
-        self.service.num_step = self.config.tts_num_step
-        self.service.speed = self.config.tts_speed
-
-        self.segmenter = UtteranceSegmenter(
-            aggressiveness=self.config.vad_aggressiveness,
-            silence_ms=self.config.vad_silence_ms,
-            min_speech_ms=self.config.vad_min_speech_ms,
-            max_utterance_s=self.config.max_utterance_s,
-        )
-        self.asr = AsrWorker(
-            self._asr_in,
-            self._tts_in,
-            model_size=self.config.asr_model,
-            language=self.config.asr_language,
-            on_text=self.on_transcript,
-        )
-        self.tts = TtsWorker(
-            self._tts_in,
-            self.playback,
-            prompt_provider=self._active_prompt,
-            num_step=self.config.tts_num_step,
-            speed=self.config.tts_speed,
-            on_latency=self.on_latency,
-            backend=self.service,
-        )
-        self.capture = MicCapture(
-            on_block=self._on_block,
-            device=resolve_device("input", self.config.input_device),
-        )
-
         self._running = True
-        self.asr.start()
-        self.tts.start()
-        self.capture.start()
+        try:
+            self.playback = Playback(
+                output_device=resolve_device("output", self.config.output_device),
+                monitor_device=resolve_device("output", self.config.monitor_device),
+            )
+            self.playback.start()
+
+            self._asr_in = queue.Queue()
+            self._tts_in = queue.Queue()
+            self.service.num_step = self.config.tts_num_step
+            self.service.speed = self.config.tts_speed
+
+            self.segmenter = UtteranceSegmenter(
+                aggressiveness=self.config.vad_aggressiveness,
+                silence_ms=self.config.vad_silence_ms,
+                min_speech_ms=self.config.vad_min_speech_ms,
+                max_utterance_s=self.config.max_utterance_s,
+            )
+            self.asr = AsrWorker(
+                self._asr_in,
+                self._tts_in,
+                model_size=self.config.asr_model,
+                language=self.config.asr_language,
+                on_text=self.on_transcript,
+                on_error=self._report_error,
+            )
+            self.tts = TtsWorker(
+                self._tts_in,
+                self.playback,
+                prompt_provider=self._active_prompt,
+                num_step=self.config.tts_num_step,
+                speed=self.config.tts_speed,
+                on_latency=self.on_latency,
+                on_error=self._report_error,
+                backend=self.service,
+            )
+            self.capture = MicCapture(
+                on_block=self._on_block,
+                device=resolve_device("input", self.config.input_device),
+            )
+
+            self.asr.start()
+            self.tts.start()
+            self.capture.start()
+        except Exception:
+            self.stop()
+            raise
         self.on_status("Live")
+
+    def _report_error(self, message: str) -> None:
+        self.on_status(f"Error: {message}")
 
     def _active_prompt(self):
         return self.service.prompt_for(self.voices.active_profile())
@@ -131,10 +140,10 @@ class LivePipeline:
                 work_queue.put(None)
 
         if self.asr is not None:
-            self.asr.join(timeout=5)
+            self.asr.join(timeout=2)
             self.asr = None
         if self.tts is not None:
-            self.tts.join(timeout=5)
+            self.tts.join(timeout=2)
             self.tts = None
         if self.playback is not None:
             self.playback.stop()

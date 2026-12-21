@@ -18,6 +18,7 @@ class AsrWorker(threading.Thread):
         model_size: str = "small.en",
         language: str | None = "en",
         on_text: Callable[[str], None] | None = None,
+        on_error: Callable[[str], None] | None = None,
     ):
         super().__init__(name="asr", daemon=True)
         self.in_queue = in_queue
@@ -25,6 +26,7 @@ class AsrWorker(threading.Thread):
         self.model_size = model_size
         self.language = language
         self.on_text = on_text or (lambda _text: None)
+        self.on_error = on_error or (lambda _message: None)
 
     def run(self) -> None:
         from faster_whisper import WhisperModel
@@ -36,7 +38,11 @@ class AsrWorker(threading.Thread):
         else:
             local = local_model(f"faster-whisper-{self.model_size}")
             model_id = str(local) if local is not None else self.model_size
-        model = WhisperModel(model_id, device="cpu", compute_type="int8")
+        try:
+            model = WhisperModel(model_id, device="cpu", compute_type="int8")
+        except Exception as exc:  # noqa: BLE001 - surfaced in the UI
+            self.on_error(f"Speech recognition could not start: {exc}")
+            return
         while True:
             item = self.in_queue.get()
             if item is None:

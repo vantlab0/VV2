@@ -57,7 +57,7 @@ def resolve_hf_endpoint(configured: str = "") -> str | None:
     if existing:
         return existing
     if configured:
-        return configured
+        return configured.strip().rstrip("/")
     if not _host_reachable("huggingface.co"):
         return "https://hf-mirror.com"
     return None

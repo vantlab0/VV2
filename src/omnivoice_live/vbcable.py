@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import re
 import tempfile
 import urllib.request
 import zipfile
@@ -45,8 +46,13 @@ def install_vbcable(
 
     workdir = Path(tempfile.mkdtemp(prefix="vbcable_"))
     archive = workdir / "vbcable.zip"
+    urls: list[str] = []
+    latest = _latest_download_url()
+    if latest:
+        urls.append(latest)
+    urls += [url for url in VB_CABLE_URLS if url not in urls]
     errors: list[str] = []
-    for url in VB_CABLE_URLS:
+    for url in urls:
         try:
             on_status("Downloading the official VB-Cable driver…")
             _download(url, archive, on_progress)
@@ -86,6 +92,23 @@ def install_vbcable(
         "VB-Cable is installing. Restart your computer, then the virtual "
         "microphone will be available."
     )
+
+
+def _latest_download_url() -> str | None:
+    """Scrape the current driver package link from the official page."""
+    try:
+        request = urllib.request.Request(
+            VB_CABLE_PAGE, headers={"User-Agent": "vv2/0.1"}
+        )
+        with urllib.request.urlopen(request, timeout=20) as response:
+            page = response.read().decode("latin-1", "ignore")
+    except Exception:  # noqa: BLE001 - fall back to the pinned URLs
+        return None
+    matches = re.findall(
+        r"https://download\.vb-audio\.com/Download_CABLE/VBCABLE_Driver_Pack\d+\.zip",
+        page,
+    )
+    return matches[0] if matches else None
 
 
 def _download(

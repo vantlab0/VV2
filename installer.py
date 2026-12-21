@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import queue
+import shutil
 import subprocess
 import sys
 import threading
@@ -99,6 +100,7 @@ class Installer:
         self.venv_python = self._venv_python()
         self.step_labels: dict[str, tk.Label] = {}
         self._progress = 0.0
+        self._current_step: str | None = None
 
         self._build()
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
@@ -293,6 +295,13 @@ class Installer:
     def _start(self) -> None:
         if self.running:
             return
+        free = shutil.disk_usage(ROOT).free
+        if free < 8 * 1024**3 and not messagebox.askyesno(
+            "Low disk space",
+            f"Only {free / 1024**3:.1f} GB free. The installation needs about "
+            "8 GB. Continue anyway?",
+        ):
+            return
         self.running = True
         gpu = detect_nvidia_gpu()
         self.use_gpu = gpu is not None
@@ -322,9 +331,11 @@ class Installer:
             self._event("step", "python", "done")
 
             self._event("step", "venv", "running")
+            self._current_step = "venv"
             if not self.venv_python.exists():
                 self._run_cmd([sys.executable, "-m", "venv", str(ROOT / ".venv")])
             self._event("step", "venv", "done")
+            self._current_step = None
 
             self._pip("pip", ["install", "--upgrade", "pip"])
 
@@ -399,13 +410,18 @@ class Installer:
 
             self._event("finished", True)
         except Exception as exc:  # noqa: BLE001 - shown in the UI
+            if self._current_step:
+                self._event("step", self._current_step, "failed")
+                self._current_step = None
             self._event("log", f"\nERROR: {exc}\n")
             self._event("finished", False)
 
     def _pip(self, step: str, args: list[str]) -> None:
+        self._current_step = step
         self._event("step", step, "running")
         self._run_cmd([str(self.venv_python), "-m", "pip", *args])
         self._event("step", step, "done")
+        self._current_step = None
 
     def _run_cmd(self, command: list[str]) -> None:
         self._event("log", f"\n> {' '.join(command)}\n")

@@ -205,6 +205,7 @@ class TtsWorker(threading.Thread):
         num_step: int = 16,
         speed: float = 1.0,
         on_latency: Callable[[float], None] | None = None,
+        on_error: Callable[[str], None] | None = None,
         backend: VoiceBackend | None = None,
     ):
         super().__init__(name="tts", daemon=True)
@@ -212,10 +213,15 @@ class TtsWorker(threading.Thread):
         self.playback = playback
         self.prompt_provider = prompt_provider or (lambda: None)
         self.on_latency = on_latency or (lambda _seconds: None)
+        self.on_error = on_error or (lambda _message: None)
         self.backend = backend or OmniVoiceBackend(num_step=num_step, speed=speed)
 
     def run(self) -> None:
-        self.backend.load()
+        try:
+            self.backend.load()
+        except Exception as exc:  # noqa: BLE001 - surfaced in the UI
+            self.on_error(f"The voice engine could not start: {exc}")
+            return
         try:
             self.prompt_provider()  # warm the active voice prompt
         except Exception as exc:  # noqa: BLE001

@@ -276,13 +276,16 @@ class ConversionWorker(threading.Thread):
             self.playback.enqueue(out, rate)
             self._tail = np.empty(0, dtype=np.float32)
             return
-        n = min(fade, self._tail.size, out.size)
+        if out.size <= fade:
+            self.playback.enqueue(out, rate)
+            self._tail = np.empty(0, dtype=np.float32)
+            return
+        n = min(fade, self._tail.size)
         ramp = np.linspace(0.0, 1.0, n, dtype=np.float32)
         mixed = out[:n] * ramp + self._tail[-n:] * (1.0 - ramp)
         if self._tail.size > n:
             self.playback.enqueue(self._tail[:-n], rate)
-        middle = out[n:-fade] if out.size > fade else out[n:]
-        self.playback.enqueue(np.concatenate([mixed, middle]), rate)
+        self.playback.enqueue(np.concatenate([mixed, out[n:-fade]]), rate)
         self._tail = out[-fade:].copy()
 
     def _flush_tail(self) -> None:

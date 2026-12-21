@@ -160,6 +160,8 @@ class Playback:
                 self._stream.write(data)
                 if self._monitor is not None:
                     self._monitor.write(data)
+            except Exception as exc:  # noqa: BLE001 - keep the thread alive
+                print(f"[playback] {exc}")
             finally:
                 if self._queue.empty():
                     self._playing.clear()
@@ -167,7 +169,8 @@ class Playback:
     def stop(self) -> None:
         self._stop.set()
         self._queue.put(None)
-        self._thread.join(timeout=5)
+        if self._thread.is_alive():
+            self._thread.join(timeout=5)
         for stream in (self._stream, self._monitor):
             if stream is None:
                 continue

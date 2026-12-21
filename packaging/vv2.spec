@@ -38,6 +38,10 @@ for package in ("sounddevice", "soundfile", "soxr"):
     datas += collect_data_files(package)
     binaries += collect_dynamic_libs(package)
 
+# PyAV carries the FFmpeg DLLs used by faster-whisper.
+datas += collect_data_files("av")
+binaries += collect_dynamic_libs("av")
+
 # transformers loads `kernels` dynamically and it reads python_depends.json
 # at import time; without it the app fails with "Cannot load dependency data".
 datas += collect_data_files("kernels")
