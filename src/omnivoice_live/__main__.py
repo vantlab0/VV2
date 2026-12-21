@@ -23,6 +23,8 @@ def _install_error_hooks() -> None:
                 handle.write(text + "\n")
         except OSError:
             pass
+        if threading.current_thread() is not threading.main_thread():
+            return  # never touch Qt widgets from a worker thread
         try:
             QMessageBox.critical(
                 None,
